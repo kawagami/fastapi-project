@@ -1,6 +1,15 @@
+# Web 框架與伺服器
 fastapi
 uvicorn[standard]
-psycopg[binary]
+
+# PostgreSQL 驅動程式 (啟用 binary, pool, 和 async 支持)
+psycopg[binary,pool,async]
+
+# 記憶體快取 (Redis)
 redis
+
+# ORM / 資料庫工具 (SQLAlchemy 本身支援非同步)
 sqlalchemy
+
+# 環境變數管理
 python-dotenv

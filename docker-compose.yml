@@ -5,13 +5,19 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./api:/api
+      - ./api:/app/api
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
+      - DATABASE_URL=host=db port=5432 dbname=postgres user=postgres password=postgres
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # 開發用
+    command: ["uvicorn", "api.main:api", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    # 🌟 新增：覆寫 CMD，避免在生產環境使用 --reload
+    # command: ["uvicorn", "api.main:api", "--host", "0.0.0.0", "--port", "8000"]
 
   db:
     image: postgres:17-alpine
@@ -20,16 +26,27 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
-    ports:
-      - "5432:5432"
+    # ports: # 移除 ports 映射，除非需要外部存取
+    #   - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   redis:
     image: valkey/valkey:9-alpine
     container_name: fastapi_redis
-    ports:
-      - "6379:6379"
+    # ports: # 移除 ports 映射，除非需要外部存取
+    #   - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 5
 
 volumes:
   pgdata:
