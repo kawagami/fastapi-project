@@ -6,7 +6,7 @@
 ## 20251207
 
 ### main.py 拆分改進方案
-* https://gemini.google.com/app/34537a7157fcc347?hl=zh-TW
+* https://gemini.google.com/app/85f6a5686d6471ef?hl=zh-TW
 
 ### migration tool
 * https://gemini.google.com/app/7a030dc1dfd7610b?hl=zh-TW

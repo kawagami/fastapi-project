@@ -1,17 +1,14 @@
 # api\main.py
 
-from fastapi import FastAPI, Depends, HTTPException
-from psycopg import AsyncConnection
-from redis import Redis
+from fastapi import FastAPI
 # 引入更新後的依賴函數和初始化函數
 from .db import (
     initialize_db_pool, 
-    get_db_connection_from_pool, 
     pool, # 引入全域連線池變數
     initialize_redis_client,
-    get_redis_client_dependency,
     redis_client # 引入全域 Redis 變數
 )
+from .routers import users, items # 假設你新增了 users.py 和 items.py
 
 api = FastAPI()
 
@@ -50,35 +47,8 @@ async def shutdown_event():
 def root():
     return {"message": "FastAPI is running!"}
 
-# 🌟 PostgreSQL 測試路由 (已改為非同步)
-@api.get("/db-test")
-async def db_test(
-    # 透過 Depends 注入一個從連線池取得的非同步連線
-    conn: AsyncConnection = Depends(get_db_connection_from_pool)
-):
-    try:
-        # 使用非同步連線執行操作
-        async with conn.cursor() as cur:
-            # 執行非同步查詢
-            await cur.execute("SELECT NOW();")
-            time = await cur.fetchone()
-            
-            # 連線 (conn) 會在請求結束後自動返回連線池
-            return {"postgres_time": time[0]}
-    except Exception as e:
-        # 處理資料庫錯誤
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+# --- 路由掛載 (新增這一塊) ---
 
-# 🌟 Redis 測試路由
-@api.get("/redis-test")
-def redis_test(
-    # 透過 Depends 注入單例的 Redis 客戶端
-    r: Redis = Depends(get_redis_client_dependency)
-):
-    try:
-        # Redis 客戶端通常是同步操作，可以直接使用
-        r.set("hello", "world")
-        # .decode() 是必要的，因為 Redis 會以 bytes 形式返回
-        return {"redis": r.get("hello").decode()}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Redis error: {e}")
+# 將各個模組的路由掛載到應用程式中
+api.include_router(users.router)
+api.include_router(items.router)
